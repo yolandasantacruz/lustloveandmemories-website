@@ -49,17 +49,19 @@
     "@angular/build": "^22.2.3",
     "@angular/cli": "^22.2.3",
     "@angular/compiler-cli": "^22.2.3",
+    "@commitlint/cli": "^21.2.2",
+    "@commitlint/config-conventional": "^21.2.2",
     "@eslint/js": "^10.0.1",
     "angular-eslint": "^22.6.0",
     "eslint": "^10.12.0",
     "husky": "^9.1.7",
     "jsdom": "^22.1.0",
+    "sharp": "^0.33.5",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.71.2",
     "vite": "^8.3.4",
     "vite-tsconfig-paths": "^4.3.2",
-    "vitest": "^4.1.8",
-    "sharp": "^0.33.5"
+    "vitest": "^4.1.8"
   },
   "overrides": {
     "vite": "$vite",

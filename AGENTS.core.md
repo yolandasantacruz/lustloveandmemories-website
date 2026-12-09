@@ -1,51 +1,74 @@
 # Core Agentic Engineering Protocols
 
 > [!NOTE]
-> * Synced from `alejandrocuba/dynamic-scaffolding` GitHub repository. Do not edit directly; changes will be overwritten on updates.
-> * Project overrides (frameworks, workflows) belong in `AGENTS.md` and inherit these rules.
-> * Design, accessibility, and markup standards are defined in [DESIGN-SYSTEM.core.md](DESIGN-SYSTEM.core.md) and project `DESIGN-SYSTEM.md`.
+> Synced read-only from `alejandrocuba/dynamic-scaffolding`. Project overrides: `AGENTS.md`. Design/a11y/markup: [DESIGN-SYSTEM.core.md](DESIGN-SYSTEM.core.md) + `DESIGN-SYSTEM.md`.
 
 ## 1. Determinism
-* **Predictability**: Use pure functions, immutable data, and framework-native reactivity. Avoid mutable shared states.
-* **Error Handling**: Never swallow exceptions silently. Log with diagnostic context or bubble to explicit boundaries.
+
+- Pure fns, immutable data, framework-native reactivity; no mutable shared state.
+- Never swallow errors silently; log w/ diagnostic context or bubble to explicit boundaries.
 
 ## 2. Architecture
-* **SRP/DRY**: Single responsibility per module. Abstract repeated logic/styles into shared utilities.
-* **Async Safety**: Prevent state updates or mutations on unmounted/destroyed components.
+
+- SRP/DRY: 1 responsibility/module; extract repeated logic/styles into shared utilities.
+- Async safety: guard against state updates/mutations on unmounted/destroyed components.
 
 ## 3. Documentation
-* **Flag Surprises**: Comment and flag non-obvious, legacy, or confusing logic.
 
-## 4. Dependencies
-* **Tooling**: Use `pnpm` exclusively. Human approval required for `package.json`/lockfile changes.
+- Comment/flag non-obvious, legacy, or surprising logic only.
+
+## 4. Dependencies & Formatting
+
+- `pnpm` only; human approval required for `package.json`/lockfile edits.
+- Prettier per shared `.prettierrc` must pass pre-merge.
 
 ## 5. Security
-* **Environment**: Stay sandboxed. No `sudo` or out-of-workspace edits.
-* **XSS**: Prefer `textContent`. Sanitize `innerHTML` via DOMPurify/Trusted Types.
-* **Supply Chain**: CDN links require `integrity` hashes, `crossorigin="anonymous"`, and HTTPS.
-* **Source Maps**: Exclude `sourcesContent` in production (`hidden` or none).
 
-## 6. Runtime & Memory Safety
-* **SSR/SSG**: Guard browser globals (`window`, `document`) via lifecycle hooks or platform checks.
-* **Leaks & Cleanup**: Prevent memory leaks. Clear timeouts, remove event listeners, dispose of subscriptions, and manage lifecycle cleanup.
-* **Performance (INP)**: Avoid long, synchronous tasks that block the main thread. Yield frequently during heavy data processing to ensure a responsive Interaction to Next Paint.
-* **Modern APIs**: Use `fetch`, abandon deprecated APIs (`document.write`, sync XHR).
+- Sandboxed only; no `sudo` or out-of-workspace edits.
+- XSS: prefer `textContent`; sanitize `innerHTML` via DOMPurify/Trusted Types.
+- Supply chain: external CDN links require HTTPS, `integrity` (SRI), `crossorigin="anonymous"`.
+- Source maps: exclude `sourcesContent` in prod (`hidden` or none).
+
+## 6. Runtime & Memory
+
+- SSR/SSG: guard `window`/`document` via lifecycle hooks or platform checks.
+- Cleanup: clear timeouts, remove listeners, dispose subscriptions.
+- INP: avoid long sync main-thread tasks; yield during heavy processing.
+- Modern APIs: `fetch` only; ban `document.write`, sync XHR.
 
 ## 7. CSS-First
-* **Prefer Native CSS**: Prioritize native CSS (e.g., `@keyframes`, transitions, Scroll-Driven Animations) over JavaScript for motion, reveals, hovers, and focus states.
-* **Progressive Enhancement**: Provide readable fallback/default states for modern CSS features (e.g., `animation-timeline`) using `@supports` to ensure compatibility and prevent broken layouts.
-* **Compositor Optimization**: Run animations on the GPU (compositor thread) instead of CPU to prevent frame drops and minimize JS weight.
 
-## 8. Type Safety (TypeScript)
-* **Strict Mode**: No `any`. Use `unknown` with type guards. Prefer implicit inference.
-* **Overrides**: Justify and document `@ts-ignore` or lint disables.
-* **Object Safety**: Prevent prototype pollution. Use `structuredClone` for deep copies, `Object.create(null)` for maps.
+- Native CSS (`@keyframes`, transitions, Scroll-Driven Animations) over JS for motion/reveals/hover/focus.
+- Progressive enhancement: `@supports` fallbacks for modern CSS (e.g. `animation-timeline`).
+- GPU compositor animations over CPU.
+
+## 8. TypeScript
+
+- Strict mode; ban `any` (`unknown` + type guards); prefer implicit inference.
+- Justify/document `@ts-ignore` or lint disables.
+- Object safety: prevent prototype pollution; use `structuredClone`, `Object.create(null)`.
 
 ## 9. Testing
-* **Coverage**: Mandate tests (`.spec.ts`) to prevent regressions.
-* **Mocks**: Simulate and assert user interactivity accurately.
+
+- Mandate `.spec.ts` regression coverage; accurately simulate/assert user interactivity.
 
 ## 10. I/O Token Efficiency
-* **Minimization**: Favor concise instructions over verbose prose.
-* **Identifiers**: Use short, deterministic IDs for inter-agent communication instead of descriptive text.
-* **Payloads**: Strip superfluous metadata from API payloads or tool inputs/outputs.
+
+- Concise instructions over prose; short deterministic IDs for inter-agent comms; strip superfluous payload metadata.
+
+## 11. Git & Release
+
+- Husky (`.husky/`): `package.json` requires `"prepare": "husky"`; `.husky/commit-msg` runs `pnpm exec commitlint --edit "$1"`; emit valid commits first try.
+- Branches: `<type>/<kebab-case-description>` (e.g. `feat/dynamic-header`, `fix/grid-overlap`).
+- Conventional Commits: `<type>(<scope>?): <imperative lowercase>` + optional body/footer (`BREAKING CHANGE:`). Types: `feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert`.
+- Squash-Merge: PR titles must match Conventional Commits (`.github/workflows/pr-title-check.yml`).
+- Release Please (SemVer): `feat:`→MINOR, `fix:`/`perf:`→PATCH, `feat!:`/`fix!:`/`BREAKING CHANGE:`→MAJOR; `chore|ci|docs|style|refactor|test`→no release.
+- Skip CI on release PRs: `if: "${{ !startsWith(github.head_ref, 'release-please') }}"`.
+
+## 12. Command Safety
+
+- **HARD DENY**: recursive root/home deletes (`rm -rf /`, `~`, `$HOME`, `/*`); force-push (`-f`, `--force`, `+<branch>`) to `main`/`master`.
+- **CONFIRM REQUIRED**: recursive deletes (`rm -r/-rf/-R/--recursive`); DB drops (`DROP TABLE/DATABASE`, `TRUNCATE`); git discards (`git reset --hard`, `checkout .`, `restore .`, `clean -fd`) & feature force-push (prefer `--force-with-lease`); infra teardown (`kubectl delete`, `docker rm -f`, `docker system prune`); obfuscation (`$IFS` split, `base64 -d | sh`, `curl ... | bash`).
+- **SAFE EXCEPTIONS**: anchored autonomous `rm -rf` only for ephemeral dirs (`node_modules`, `.next`, `dist`, `build`, `__pycache__`, `.cache`, `.turbo`, `coverage`); no compound chains/substitutions.
+- Fail closed on unverified args/paths/syntax.
+- Additive guardrails: `AGENTS.md` may only tighten, never weaken core protections.
